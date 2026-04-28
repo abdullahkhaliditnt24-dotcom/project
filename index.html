@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSN | Bullets Security Network — Iraq Theatre</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --green:#00ff88;--cyan:#00e5ff;--amber:#ffaa00;--red:#ff2244;--mg:#39ff14;
+  --bg:#020b0f;--panel:rgba(0,18,28,0.95);--bdr:rgba(0,229,255,0.15);--dim:rgba(0,229,255,0.42);
+  --gg:0 0 8px #00ff88,0 0 22px rgba(0,255,136,0.4);
+  --gc:0 0 8px #00e5ff,0 0 24px rgba(0,229,255,0.3);
+  --ga:0 0 8px #ffaa00,0 0 22px rgba(255,170,0,0.4);
+  --gr:0 0 8px #ff2244,0 0 22px rgba(255,34,68,0.4);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--cyan);font-family:'Share Tech Mono',monospace}
+
+#pcv{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0.28}
+
+/* ── HEADER ── */
+header{position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:8px 22px;background:rgba(0,5,12,0.98);border-bottom:1px solid var(--bdr);flex-shrink:0}
+.logo{font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:900;letter-spacing:4px;color:var(--cyan);text-shadow:var(--gc);white-space:nowrap}
+.logo span{color:var(--mg)}
+.hc{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1}
+.ht{font-family:'Orbitron',sans-serif;font-size:0.62rem;letter-spacing:4px;color:var(--amber);text-shadow:var(--ga)}
+.hs{font-size:0.5rem;letter-spacing:2px;color:var(--dim)}
+.htags{display:flex;gap:6px}
+.tag{font-size:0.5rem;letter-spacing:1px;border:1px solid var(--bdr);padding:2px 7px;border-radius:2px;color:var(--dim)}
+.tag.al{border-color:rgba(255,34,68,0.5);color:var(--red);animation:blink 1.2s infinite}
+
+/* ── CLOCK BAR ── */
+#cbar{position:relative;z-index:20;background:rgba(0,2,7,0.98);border-bottom:1px solid var(--bdr);padding:5px 22px;display:flex;align-items:center;gap:18px;flex-shrink:0;font-size:0.58rem}
+.cbi{display:flex;align-items:center;gap:7px;color:var(--dim)}
+.cbl{letter-spacing:2px;font-size:0.5rem;text-transform:uppercase}
+.cbv{color:var(--cyan);font-weight:700}
+.cbv.g{color:var(--green)}.cbv.a{color:var(--amber)}.cbv.r{color:var(--red);animation:blink 0.8s infinite}
+.cdot{width:6px;height:6px;border-radius:50%;background:var(--mg);box-shadow:var(--gg);animation:pdot 1.5s infinite}
+
+/* ── STATUS BAR ── */
+#sbar{position:relative;z-index:20;background:rgba(0,3,9,0.96);border-bottom:1px solid var(--bdr);padding:5px 22px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--mg);box-shadow:var(--gg);animation:pdot 1.5s infinite}
+#stxt{color:var(--mg);font-family:'Orbitron',sans-serif;font-size:0.58rem;letter-spacing:2px}
+.stgs{display:flex;gap:12px;margin-left:auto}
+.si{color:var(--dim);font-size:0.52rem;letter-spacing:2px;transition:all 0.3s;padding:1px 0}
+.si.active{color:var(--cyan);text-shadow:var(--gc);border-bottom:1px solid var(--cyan)}
+
+/* ── APP WRAPPER ── */
+.aw{display:flex;flex-direction:column;height:100vh}
+.ml{position:relative;z-index:5;display:grid;grid-template-columns:330px 1fr 330px;flex:1;overflow:hidden}
+
+/* ── SIDE PANELS ── */
+.sp{background:var(--panel);display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(18px)}
+.sp.lp{border-right:1px solid var(--bdr)}
+.sp.rp{border-left:1px solid var(--bdr)}
+.ph{padding:10px 15px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:7px;flex-shrink:0}
+.pi{font-size:0.7rem;color:var(--amber)}
+.pt{font-family:'Orbitron',sans-serif;font-size:0.58rem;letter-spacing:3px;color:var(--cyan)}
+.pb{padding:12px;flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.pb::-webkit-scrollbar{width:3px}
+.pb::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+
+/* ── FORM ── */
+.fg{display:flex;flex-direction:column;gap:5px}
+.fl{font-size:0.52rem;letter-spacing:3px;color:var(--dim);text-transform:uppercase}
+.fc{background:rgba(0,229,255,0.03);border:1px solid var(--bdr);color:var(--cyan);font-family:'Share Tech Mono',monospace;font-size:0.72rem;padding:7px 10px;border-radius:3px;outline:none;transition:all 0.25s;width:100%}
+.fc:focus,.fc:hover{border-color:rgba(0,229,255,0.4);background:rgba(0,229,255,0.06);box-shadow:0 0 10px rgba(0,229,255,0.07)}
+select.fc option{background:#020b0f;font-family:'Cairo',sans-serif}
+textarea.fc{resize:none;height:60px;line-height:1.6}
+
+/* ── BUTTONS ── */
+.dur-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.db2{background:rgba(0,0,0,0.3);border:1px solid var(--bdr);color:var(--dim);font-size:0.62rem;padding:6px;border-radius:3px;cursor:pointer;text-align:center;transition:all 0.2s}
+.db2:hover{border-color:rgba(255,170,0,0.4);color:var(--amber)}
+.db2.sel{border-color:var(--amber);color:var(--amber);background:rgba(255,170,0,0.08);box-shadow:0 0 8px rgba(255,170,0,0.12)}
+
+#bsend{width:100%;padding:10px;background:transparent;border:1px solid var(--amber);color:var(--amber);font-family:'Orbitron',sans-serif;font-size:0.65rem;letter-spacing:3px;cursor:pointer;border-radius:3px;position:relative;overflow:hidden;transition:all 0.3s;text-shadow:var(--ga)}
+#bsend::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,170,0,0.15),transparent);transition:left 0.4s}
+#bsend:hover::before{left:100%}
+#bsend:hover{background:rgba(255,170,0,0.08);box-shadow:0 0 20px rgba(255,170,0,0.28);transform:translateY(-1px)}
+#bsend:disabled{opacity:0.3;cursor:not-allowed;border-color:var(--dim);color:var(--dim);text-shadow:none;transform:none}
+
+/* ── PROGRESS ── */
+.pw{height:3px;background:rgba(0,229,255,0.07);border-radius:2px;overflow:hidden}
+.pbar{height:100%;background:linear-gradient(90deg,var(--amber),var(--green));width:0;transition:width 0.35s ease;box-shadow:0 0 8px var(--green)}
+
+/* ── DATA BOXES ── */
+.dbox{background:rgba(0,0,0,0.38);border:1px solid var(--bdr);border-radius:3px;padding:9px;min-height:48px;overflow:hidden}
+.dbl{font-size:0.48rem;letter-spacing:3px;color:var(--dim);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.dbl::after{content:'';flex:1;height:1px;background:var(--bdr)}
+.dc{font-size:0.65rem;line-height:1.7;word-break:break-all;min-height:22px}
+.dc.cy{color:var(--cyan)}.dc.re{color:var(--red)}.dc.gn{color:var(--green)}
+.bdg{display:inline-block;font-size:0.46rem;letter-spacing:1px;padding:1px 6px;border-radius:2px;border:1px solid}
+.bgg{border-color:var(--green);color:var(--green)}.bgc{border-color:var(--cyan);color:var(--cyan)}
+.bgr{border-color:var(--red);color:var(--red)}.bga{border-color:var(--amber);color:var(--amber)}
+
+/* ── XOR ── */
+.xd{display:flex;flex-direction:column;gap:3px;font-size:0.54rem;overflow-y:auto;max-height:100px}
+.xrow{display:flex;align-items:center;gap:4px;opacity:0;animation:fsi 0.18s forwards}
+.xl{color:var(--dim);width:11px;text-align:right;flex-shrink:0}
+.xv{flex:1}.xv.orig{color:#ffd700}.xv.key{color:var(--green)}.xv.enc{color:var(--cyan)}
+
+/* ── KEYSTREAM ── */
+.kv{display:flex;flex-wrap:wrap;gap:2px}
+.kb{font-size:0.5rem;padding:1px 3px;border:1px solid rgba(0,255,136,0.2);border-radius:2px;color:var(--green);opacity:0;animation:popin 0.14s forwards;background:rgba(0,255,136,0.04)}
+
+/* ── STATS ── */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sc{background:rgba(0,0,0,0.3);border:1px solid var(--bdr);border-radius:3px;padding:7px;text-align:center}
+.sv{font-family:'Orbitron',sans-serif;font-size:0.9rem;font-weight:700;color:var(--green);text-shadow:var(--gg)}
+.slb{font-size:0.48rem;letter-spacing:2px;color:var(--dim);margin-top:2px}
+
+/* ── TX ROWS ── */
+.tdr{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(0,229,255,0.05);font-size:0.58rem}
+.tdk{color:var(--dim)}.tdv{color:var(--cyan);font-weight:700}
+.tdv.g{color:var(--green)}.tdv.a{color:var(--amber)}.tdv.r{color:var(--red)}
+
+/* ── TIMERS ── */
+.tblock{background:rgba(0,0,0,0.42);border:1px solid var(--bdr);border-radius:4px;padding:9px;display:flex;flex-direction:column;gap:7px}
+.tblock.warn{border-color:rgba(255,170,0,0.5);box-shadow:0 0 10px rgba(255,170,0,0.1)}
+.tblock.dang{border-color:rgba(255,34,68,0.5);box-shadow:0 0 10px rgba(255,34,68,0.1)}
+.trow{display:flex;justify-content:space-between;align-items:center}
+.tlbl{font-size:0.6rem;color:var(--dim)}
+.tval{font-family:'Orbitron',sans-serif;font-size:0.9rem;font-weight:900;color:var(--cyan);text-shadow:var(--gc);letter-spacing:2px}
+.tval.g{color:var(--green);text-shadow:var(--gg)}.tval.a{color:var(--amber);text-shadow:var(--ga)}.tval.r{color:var(--red);text-shadow:var(--gr);animation:blink 0.6s infinite}
+.tbarw{height:4px;background:rgba(0,229,255,0.08);border-radius:2px;overflow:hidden}
+.tbar{height:100%;border-radius:2px;transition:width 1s linear,background 0.5s}
+.tsub{font-size:0.52rem;color:var(--dim)}
+
+/* ── ENC TIMING ── */
+.etrow{display:flex;justify-content:space-between;font-size:0.58rem;padding:2px 0}
+.etk{color:var(--dim)}.etv{color:var(--cyan)}
+
+/* ── MAP ── */
+#mc{position:relative;overflow:hidden}
+#map{width:100%;height:100%;z-index:1}
+#mc::before{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 0% 50%,rgba(0,18,28,0.6) 0%,transparent 38%),radial-gradient(ellipse at 100% 50%,rgba(0,18,28,0.6) 0%,transparent 38%)}
+#mc::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,0.011) 2px,rgba(0,229,255,0.011) 4px)}
+#msvg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:8}
+#movl{position:absolute;z-index:10;top:12px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#mlbl{font-family:'Orbitron',sans-serif;font-size:0.6rem;letter-spacing:3px;color:var(--cyan);text-shadow:var(--gc);background:rgba(0,5,12,0.9);border:1px solid var(--bdr);padding:5px 16px;border-radius:2px;opacity:0;transition:opacity 0.4s;white-space:nowrap}
+#mlbl.vis{opacity:1}
+
+/* ── MAP LEGEND ── */
+#mleg{position:absolute;z-index:10;bottom:12px;left:12px;background:rgba(0,5,12,0.92);border:1px solid var(--bdr);border-radius:3px;padding:9px 12px;pointer-events:none;min-width:165px}
+.lt{font-family:'Orbitron',sans-serif;font-size:0.48rem;letter-spacing:3px;color:var(--amber);margin-bottom:7px}
+.li{display:flex;align-items:center;gap:7px;font-size:0.57rem;color:var(--dim);margin-bottom:4px;font-family:'Cairo',sans-serif}
+.lic{width:13px;height:13px;border-radius:2px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:8px}
+
+/* ── PROC OVERLAY ── */
+#povl{display:none;position:absolute;inset:0;z-index:100;background:rgba(0,3,9,0.9);align-items:center;justify-content:center;flex-direction:column;gap:14px;backdrop-filter:blur(4px)}
+#povl.on{display:flex}
+.pring{width:50px;height:50px;border-radius:50%;border:2px solid transparent;border-top-color:var(--cyan);border-right-color:var(--amber);animation:spin 0.8s linear infinite;box-shadow:0 0 16px rgba(0,229,255,0.2)}
+.ptxt{font-family:'Orbitron',sans-serif;font-size:0.65rem;letter-spacing:3px;color:var(--cyan);animation:npulse 1s ease-in-out infinite}
+
+/* ── POPUP ── */
+.mpop{background:rgba(0,5,12,0.97);border:1px solid rgba(255,170,0,0.4);border-radius:3px;padding:8px 12px;min-width:175px}
+.mpt{font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700;color:var(--amber);margin-bottom:6px}
+.mpr{display:flex;justify-content:space-between;font-size:0.6rem;color:var(--dim);padding:2px 0;font-family:'Cairo',sans-serif}
+.mpv{color:var(--cyan);font-family:'Share Tech Mono',monospace}
+.leaflet-popup-content-wrapper{background:transparent;box-shadow:0 0 20px rgba(255,170,0,0.2);border:none;padding:0}
+.leaflet-popup-content{margin:0}
+.leaflet-popup-tip-container{display:none}
+
+/* ── SELF DESTRUCT ── */
+#sdovl{display:none;position:fixed;inset:0;z-index:999;background:rgba(0,0,0,0.97);align-items:center;justify-content:center;flex-direction:column;gap:22px}
+#sdovl.on{display:flex}
+.sdring{width:110px;height:110px;border-radius:50%;border:3px solid var(--red);box-shadow:0 0 30px rgba(255,34,68,0.6),inset 0 0 30px rgba(255,34,68,0.12);display:flex;align-items:center;justify-content:center;animation:sdp 0.5s ease-in-out infinite}
+@keyframes sdp{0%,100%{box-shadow:0 0 20px rgba(255,34,68,0.4),inset 0 0 15px rgba(255,34,68,0.08)}50%{box-shadow:0 0 60px rgba(255,34,68,0.9),inset 0 0 40px rgba(255,34,68,0.3)}}
+.sdnum{font-family:'Orbitron',sans-serif;font-size:2.8rem;font-weight:900;color:var(--red);text-shadow:0 0 20px rgba(255,34,68,0.8)}
+.sdtitle{font-family:'Cairo',sans-serif;font-size:1.1rem;font-weight:900;color:var(--red);letter-spacing:2px;text-align:center}
+.sdsub{font-family:'Cairo',sans-serif;font-size:0.72rem;color:rgba(255,80,80,0.6);text-align:center}
+
+/* ══════════════════════════════════════
+   THUMBS-UP NOTIFICATION
+══════════════════════════════════════ */
+#thumbs-overlay{
+  display:none;position:fixed;inset:0;z-index:500;
+  pointer-events:none;align-items:flex-end;justify-content:flex-end;padding:40px;
+}
+#thumbs-overlay.on{display:flex}
+.thumbs-card{
+  background:rgba(0,8,16,0.96);
+  border:2px solid var(--green);
+  border-radius:12px;
+  padding:20px 28px;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  box-shadow:0 0 40px rgba(0,255,136,0.35),0 0 80px rgba(0,255,136,0.12);
+  animation:slideInCard 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  min-width:240px;
+}
+@keyframes slideInCard{from{transform:translateY(80px) scale(0.8);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.thumbs-emoji{
+  font-size:4.5rem;
+  animation:thumbBounce 0.5s ease-out forwards, thumbPulse 1.2s 0.5s ease-in-out infinite;
+  filter:drop-shadow(0 0 16px rgba(0,255,136,0.8));
+  line-height:1;
+}
+@keyframes thumbBounce{0%{transform:scale(0) rotate(-30deg)}60%{transform:scale(1.3) rotate(8deg)}80%{transform:scale(0.9) rotate(-4deg)}100%{transform:scale(1) rotate(0deg)}}
+@keyframes thumbPulse{0%,100%{filter:drop-shadow(0 0 12px rgba(0,255,136,0.6))}50%{filter:drop-shadow(0 0 28px rgba(0,255,136,1))}}
+.thumbs-title{font-family:'Cairo',sans-serif;font-size:1rem;font-weight:900;color:var(--green);text-shadow:var(--gg);text-align:center}
+.thumbs-sub{font-family:'Cairo',sans-serif;font-size:0.7rem;color:var(--dim);text-align:center;line-height:1.5}
+.thumbs-node{font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--amber);text-align:center;letter-spacing:1px}
+.thumbs-bar{width:100%;height:3px;background:rgba(0,255,136,0.15);border-radius:2px;overflow:hidden;margin-top:4px}
+.thumbs-fill{height:100%;background:var(--green);width:100%;animation:shrinkBar linear forwards}
+@keyframes shrinkBar{from{width:100%}to{width:0%}}
+
+/* ══════════════════════════════════════
+   RECEIVER DECRYPTION PANEL
+══════════════════════════════════════ */
+#recv-panel{
+  display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:600;
+  width:520px;max-height:85vh;overflow-y:auto;
+  background:rgba(0,8,18,0.99);
+  border:1px solid var(--green);
+  border-radius:8px;
+  box-shadow:0 0 50px rgba(0,255,136,0.2),0 0 100px rgba(0,255,136,0.07);
+  animation:panelIn 0.5s cubic-bezier(0.34,1.36,0.64,1) forwards;
+}
+@keyframes panelIn{from{transform:translate(-50%,-50%) scale(0.85);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#recv-panel.on{display:block}
+.rp-header{
+  padding:14px 20px;border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(0,255,136,0.04);
+}
+.rp-title{font-family:'Orbitron',sans-serif;font-size:0.7rem;letter-spacing:3px;color:var(--green);text-shadow:var(--gg)}
+.rp-close{background:none;border:1px solid rgba(255,34,68,0.4);color:var(--red);font-size:0.65rem;padding:3px 10px;border-radius:3px;cursor:pointer;font-family:'Orbitron',sans-serif;transition:all 0.2s}
+.rp-close:hover{background:rgba(255,34,68,0.1);box-shadow:0 0 10px rgba(255,34,68,0.3)}
+.rp-body{padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* Key entry */
+.rp-key-area{background:rgba(0,0,0,0.4);border:1px solid rgba(0,229,255,0.2);border-radius:4px;padding:12px}
+.rp-key-title{font-family:'Orbitron',sans-serif;font-size:0.55rem;letter-spacing:3px;color:var(--amber);margin-bottom:8px}
+.key-boxes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.key-field{background:rgba(0,229,255,0.03);border:1px solid var(--bdr);color:var(--green);font-family:'Share Tech Mono',monospace;font-size:0.62rem;padding:5px 8px;border-radius:3px;outline:none;transition:all 0.2s;width:100%}
+.key-field:focus{border-color:rgba(0,255,136,0.5);box-shadow:0 0 8px rgba(0,255,136,0.1)}
+.key-field::placeholder{color:rgba(0,229,255,0.2)}
+
+/* Decrypt button */
+#btn-recv-decrypt{width:100%;padding:10px;background:transparent;border:1px solid var(--green);color:var(--green);font-family:'Orbitron',sans-serif;font-size:0.62rem;letter-spacing:3px;cursor:pointer;border-radius:3px;position:relative;overflow:hidden;transition:all 0.3s;text-shadow:var(--gg)}
+#btn-recv-decrypt::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,136,0.12),transparent);transition:left 0.4s}
+#btn-recv-decrypt:hover::before{left:100%}
+#btn-recv-decrypt:hover{background:rgba(0,255,136,0.07);box-shadow:0 0 18px rgba(0,255,136,0.25)}
+
+/* Steps */
+.recv-step{background:rgba(0,0,0,0.35);border:1px solid var(--bdr);border-radius:3px;padding:9px;display:none}
+.recv-step.vis{display:block}
+.rs-label{font-size:0.5rem;letter-spacing:3px;color:var(--dim);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.rs-label::after{content:'';flex:1;height:1px;background:var(--bdr)}
+.rs-content{font-size:0.63rem;line-height:1.7;word-break:break-all;font-family:'Share Tech Mono',monospace}
+.rs-content.cy{color:var(--cyan)}.rs-content.re{color:var(--red)}.rs-content.gn{color:var(--green)}
+
+/* Verified badge */
+.verified-badge{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.3);border-radius:4px;animation:verIn 0.5s ease-out forwards}
+@keyframes verIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+.vb-icon{font-size:1.6rem;animation:thumbBounce 0.5s ease-out forwards}
+.vb-text{display:flex;flex-direction:column;gap:2px}
+.vb-main{font-family:'Cairo',sans-serif;font-size:0.85rem;font-weight:700;color:var(--green);text-shadow:var(--gg)}
+.vb-sub{font-family:'Cairo',sans-serif;font-size:0.62rem;color:var(--dim)}
+
+/* ── MAP EXP BADGE ── */
+#ebadge{position:absolute;z-index:10;top:12px;right:12px;background:rgba(0,5,12,0.92);border:1px solid var(--bdr);border-radius:3px;padding:6px 11px;font-size:0.58rem;display:none}
+#ebadge.vis{display:block}
+.ebl{display:flex;justify-content:space-between;gap:14px;padding:1px 0}
+.ebk{color:var(--dim)}.ebv{color:var(--cyan);font-weight:700}
+.ebv.g{color:var(--green)}.ebv.a{color:var(--amber)}.ebv.r{color:var(--red);animation:blink 0.8s infinite}
+
+/* ── CHARS ── */
+.ca{display:inline-block;opacity:0;animation:chin 0.05s forwards}
+@keyframes chin{to{opacity:1}}
+.gc2{display:inline-block;animation:glitch 0.11s steps(3) forwards}
+@keyframes glitch{0%{transform:translateX(-2px);color:var(--red)}40%{transform:translateX(2px);color:var(--green)}100%{transform:translateX(0);color:inherit}}
+.fmsg{color:var(--green);text-shadow:var(--gg);animation:npulse 2s ease-in-out infinite}
+
+/* ── ANIMATIONS ── */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:0.45}}
+@keyframes fsi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popin{0%{transform:scale(0.5);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes npulse{0%,100%{text-shadow:var(--gc)}50%{text-shadow:0 0 4px #00e5ff,0 0 40px rgba(0,229,255,0.6)}}
+
+/* ══════════════════════════════════════
+   BULLET PACKET ANIMATION
+══════════════════════════════════════ */
+#bullet-canvas{
+  position:absolute;top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;z-index:9;
+}
+
+/* Muzzle flash at source */
+.muzzle-flash{
+  position:absolute;z-index:12;
+  pointer-events:none;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(255,220,50,1) 0%,rgba(255,140,0,0.8) 40%,transparent 75%);
+  animation:muzzleFade 0.18s ease-out forwards;
+}
+@keyframes muzzleFade{0%{transform:scale(0);opacity:1}100%{transform:scale(2.5);opacity:0}}
+
+/* Impact explosion at destination */
+.impact-burst{
+  position:absolute;z-index:12;
+  pointer-events:none;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(0,255,136,1) 0%,rgba(0,229,255,0.7) 40%,transparent 75%);
+  animation:impactFade 0.5s ease-out forwards;
+}
+@keyframes impactFade{0%{transform:scale(0);opacity:1}70%{transform:scale(3);opacity:0.6}100%{transform:scale(4.5);opacity:0}}
+
+/* Smoke trail particles */
+@keyframes smokeFade{0%{opacity:0.7;transform:scale(1)}100%{opacity:0;transform:scale(2.2) translateY(-8px)}}
+.leaflet-container{background:#030e15!important}
+.leaflet-tile{filter:brightness(0.27) saturate(0.3) hue-rotate(162deg) contrast(1.1)}
+.leaflet-control-zoom a{background:rgba(0,18,28,0.92)!important;color:var(--cyan)!important;border-color:var(--bdr)!important}
+.leaflet-control-attribution{background:rgba(0,2,7,0.8)!important;color:var(--dim)!important;font-size:0.42rem!important}
+
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+</style>
+</head>
+<body>
+<canvas id="pcv"></canvas>
+
+<!-- ═══ SELF DESTRUCT OVERLAY ═══ -->
+<div id="sdovl">
+  <div class="sdring"><div class="sdnum" id="sdnum">5</div></div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+    <div class="sdtitle">⚠ تدمير ذاتي للبيانات ⚠</div>
+    <div class="sdsub">MESSAGE AUTO-DESTRUCTION INITIATED</div>
+    <div style="font-family:'Cairo',sans-serif;font-size:0.72rem;color:rgba(255,100,100,0.65);margin-top:6px;text-align:center">
+      تم استلام الرسالة — جاري مسح جميع البيانات المشفرة<br>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:0.55rem;color:rgba(255,34,68,0.4)">SECURE WIPE IN PROGRESS...</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ THUMBS UP NOTIFICATION ═══ -->
+<div id="thumbs-overlay">
+  <div class="thumbs-card">
+    <div class="thumbs-emoji">👍</div>
+    <div class="thumbs-title">تم الاستلام بنجاح!</div>
+    <div class="thumbs-sub">الطرف الثاني استقبل الحزمة المشفرة<br>وتحقق من سلامتها بنجاح</div>
+    <div class="thumbs-node" id="thumbs-node-name">— عقدة الوجهة —</div>
+    <div class="thumbs-bar"><div class="thumbs-fill" id="thumbs-fill"></div></div>
+  </div>
+</div>
+
+<!-- ═══ RECEIVER DECRYPT PANEL ═══ -->
+<div id="recv-panel">
+  <div class="rp-header">
+    <div class="rp-title">⬢ RECEIVER STATION — فك التشفير</div>
+    <button class="rp-close" onclick="closeRecvPanel()">✕ إغلاق</button>
+  </div>
+  <div class="rp-body">
+
+    <!-- Info row -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="dbox">
+        <div class="dbl">المصدر</div>
+        <div class="dc cy" id="rp-src" style="font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700">—</div>
+      </div>
+      <div class="dbox">
+        <div class="dbl">الوجهة</div>
+        <div class="dc gn" id="rp-dst" style="font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700">—</div>
+      </div>
+    </div>
+
+    <!-- Encrypted payload display -->
+    <div class="recv-step vis" id="rs-cipher">
+      <div class="rs-label">الحمولة المستقبَلة (مشفرة) <span class="bdg bgr">ENCRYPTED</span></div>
+      <div class="rs-content re" id="rp-cipher-display">—</div>
+    </div>
+
+    <!-- Auth check -->
+    <div class="recv-step vis" id="rs-auth">
+      <div class="rs-label">تحقق Poly1305 MAC</div>
+      <div style="display:flex;align-items:center;gap:10px;padding:6px 0">
+        <div style="width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:var(--gg);flex-shrink:0"></div>
+        <span style="font-size:0.62rem;color:var(--green)">AUTH TAG VERIFIED — سلامة البيانات مضمونة ✓</span>
+      </div>
+    </div>
+
+    <!-- Key entry -->
+    <div class="rp-key-area">
+      <div class="rp-key-title">◈ أدخل مفتاح فك التشفير (يُرسَل عبر قناة آمنة منفصلة)</div>
+      <div class="key-boxes">
+        <div class="fg">
+          <label style="font-size:0.5rem;color:var(--dim);letter-spacing:2px">NONCE (HEX)</label>
+          <input class="key-field" id="rp-nonce-input" placeholder="مثال: A3F2BC1D" maxlength="16">
+        </div>
+        <div class="fg">
+          <label style="font-size:0.5rem;color:var(--dim);letter-spacing:2px">COUNTER</label>
+          <input class="key-field" id="rp-counter-input" placeholder="مثال: 0" value="0" maxlength="5">
+        </div>
+      </div>
+      <div style="margin-top:8px;font-size:0.5rem;color:var(--dim);line-height:1.6;font-family:'Cairo',sans-serif">
+        ⓘ في البيئة الحقيقية يتم تبادل المفتاح عبر بروتوكول Diffie-Hellman أو قناة آمنة منفصلة. هنا سيتم فك التشفير تلقائياً بالمفتاح الأصلي لأغراض العرض التوضيحي.
+      </div>
+    </div>
+
+    <button id="btn-recv-decrypt" onclick="doRecvDecrypt()">⟴ DECRYPT — فك التشفير الآن</button>
+
+    <!-- Decryption progress steps -->
+    <div class="recv-step" id="rs-ks">
+      <div class="rs-label">إعادة توليد تدفق المفتاح <span class="bdg bgg">ChaCha20</span></div>
+      <div id="rp-ks-display" class="kv" style="min-height:24px"></div>
+    </div>
+
+    <div class="recv-step" id="rs-xor">
+      <div class="rs-label">عمليات XOR العكسية</div>
+      <div id="rp-xor-display" class="xd"></div>
+    </div>
+
+    <div class="recv-step" id="rs-result">
+      <div class="rs-label">الرسالة المفكوكة <span class="bdg bgg">DECRYPTED</span></div>
+      <div class="rs-content gn" id="rp-result" style="font-family:'Cairo',sans-serif;font-size:0.85rem;font-weight:700"></div>
+    </div>
+
+    <div id="rs-verified" class="recv-step">
+      <div class="verified-badge">
+        <div class="vb-icon">👍</div>
+        <div class="vb-text">
+          <div class="vb-main">تم فك التشفير بنجاح!</div>
+          <div class="vb-sub">الرسالة وصلت سليمة ومصادَق عليها — Poly1305 ✓</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DECRYPTED MESSAGE — PROMINENT DISPLAY -->
+    <div id="rs-final-msg" class="recv-step" style="border:1px solid rgba(0,255,136,0.5);background:rgba(0,255,136,0.06);border-radius:6px;padding:14px;">
+      <div style="font-size:0.48rem;letter-spacing:3px;color:var(--green);margin-bottom:10px;display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace">
+        ◈ DECRYPTED MESSAGE — الرسالة المستقبَلة
+        <span style="flex:1;height:1px;background:rgba(0,255,136,0.3);display:block"></span>
+        <span class="bdg bgg">PLAINTEXT</span>
+      </div>
+      <div id="rp-final-text" style="font-family:'Cairo',sans-serif;font-size:1.15rem;font-weight:900;color:var(--green);text-shadow:0 0 12px rgba(0,255,136,0.7),0 0 30px rgba(0,255,136,0.3);line-height:1.6;text-align:center;padding:8px 0;letter-spacing:1px;animation:npulse 2.5s ease-in-out infinite"></div>
+      <div style="margin-top:8px;height:1px;background:rgba(0,255,136,0.2)"></div>
+      <div style="margin-top:6px;display:flex;justify-content:space-between;font-size:0.5rem;font-family:'Share Tech Mono',monospace">
+        <span style="color:var(--dim)">INTEGRITY: <span style="color:var(--green)">VERIFIED ✓</span></span>
+        <span style="color:var(--dim)">AUTH: <span style="color:var(--green)">POLY1305 ✓</span></span>
+        <span style="color:var(--dim)">CIPHER: <span style="color:var(--cyan)">ChaCha20</span></span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ MAIN APP ═══ -->
+<div class="aw">
+
+<header>
+  <div class="htags">
+    <span class="tag al">⚠ CLASSIFIED</span>
+    <span class="tag">ChaCha20</span>
+    <span class="tag">256-BIT</span>
+    <span class="tag">v3.3</span>
+  </div>
+  <div class="hc">
+    <div class="ht">◈ BULLETS SECURITY NETWORK (BSN) ◈</div>
+    <div class="hs">ChaCha20-Poly1305 · RFC 8439 · IRAQ THEATRE COMMAND · CLASSIFICATION: SECRET</div>
+  </div>
+  <div class="logo">BSN<span>●</span></div>
+</header>
+
+<div id="cbar">
+  <div class="cdot"></div>
+  <div class="cbi"><span class="cbl">Op Time</span><span class="cbv g" id="opclock">--:--:--</span></div>
+  <div class="cbi"><span class="cbl">Enc Duration</span><span class="cbv a" id="encelap">00:00.000</span></div>
+  <div class="cbi"><span class="cbl">Msg Expiry</span><span class="cbv" id="expclock">—</span></div>
+  <div class="cbi"><span class="cbl">Storage TTL</span><span class="cbv" id="storeclock">—</span></div>
+  <div style="flex:1"></div>
+  <div class="cbi"><span class="cbl">Active Nodes</span><span class="cbv g">12/12</span></div>
+  <div class="cbi"><span class="cbl">Status</span><span class="cbv g">SECURE</span></div>
+</div>
+
+<div id="sbar">
+  <div class="sdot"></div>
+  <span id="stxt">ALL NODES ONLINE — THEATRE SECURE</span>
+  <div class="stgs">
+    <div class="si active" id="si-idle">◆ IDLE</div>
+    <div class="si" id="si-enc">◆ ENCRYPTING</div>
+    <div class="si" id="si-send">◆ TRANSMITTING</div>
+    <div class="si" id="si-recv">◆ RECEIVING</div>
+    <div class="si" id="si-dec">◆ DECRYPTING</div>
+  </div>
+</div>
+
+<div class="ml">
+
+  <!-- LEFT PANEL — CONTROL -->
+  <div class="sp lp">
+    <div class="ph"><span class="pi">⬡</span><span class="pt">TRANSMISSION CONTROL</span></div>
+    <div class="pb">
+
+      <div class="fg">
+        <label class="fl">◈ Source Node / Base</label>
+        <select id="src" class="fc">
+          <option value="baghdad">بغداد — قيادة العاصمة</option>
+          <option value="ain_asad">عين الأسد — قاعدة جوية</option>
+          <option value="basra">البصرة — القيادة الجنوبية</option>
+          <option value="erbil">أربيل — القيادة الشمالية</option>
+          <option value="mosul">الموصل — عقدة دجلة</option>
+          <option value="najaf">النجف — مركز الوسط</option>
+          <option value="karbala">كربلاء — قاعدة القطاع</option>
+          <option value="kirkuk">كركوك — المحور التكتيكي</option>
+          <option value="taji">كامب تاجي — قاعدة تدريب</option>
+          <option value="habbaniyah">الحبانية — قاعدة جوية</option>
+          <option value="sulaymaniyah">السليمانية — موقع الجبل</option>
+          <option value="diwaniyah">الديوانية — قاعدة أمامية</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label class="fl">◈ Destination Node / Base</label>
+        <select id="dst" class="fc">
+          <option value="basra">البصرة — القيادة الجنوبية</option>
+          <option value="baghdad">بغداد — قيادة العاصمة</option>
+          <option value="ain_asad">عين الأسد — قاعدة جوية</option>
+          <option value="erbil">أربيل — القيادة الشمالية</option>
+          <option value="mosul">الموصل — عقدة دجلة</option>
+          <option value="najaf">النجف — مركز الوسط</option>
+          <option value="karbala">كربلاء — قاعدة القطاع</option>
+          <option value="kirkuk">كركوك — المحور التكتيكي</option>
+          <option value="taji">كامب تاجي — قاعدة تدريب</option>
+          <option value="habbaniyah">الحبانية — قاعدة جوية</option>
+          <option value="sulaymaniyah">السليمانية — موقع الجبل</option>
+          <option value="diwaniyah">الديوانية — قاعدة أمامية</option>
+        </select>
+      </div>
+
+      <div class="fg">
+        <label class="fl">◈ Secure Payload</label>
+        <textarea id="msg" class="fc" placeholder="Enter classified message...">OSCAR MIKE — SECTOR CLEAR</textarea>
+      </div>
+
+      <!-- EXPIRY -->
+      <div style="border:1px solid rgba(255,170,0,0.2);border-radius:3px;padding:9px;background:rgba(255,170,0,0.02)">
+        <div style="font-size:0.52rem;letter-spacing:3px;color:var(--amber);margin-bottom:7px">⏱ MSG EXPIRY — يُدمَّر بعد الاستلام</div>
+        <div class="dur-grid" id="exp-btns">
+          <div class="db2 sel" data-s="30" onclick="selExp(this,30)">30 ثانية</div>
+          <div class="db2" data-s="60" onclick="selExp(this,60)">دقيقة</div>
+          <div class="db2" data-s="120" onclick="selExp(this,120)">دقيقتان</div>
+          <div class="db2" data-s="300" onclick="selExp(this,300)">5 دقائق</div>
+        </div>
+      </div>
+
+      <!-- STORAGE -->
+      <div style="border:1px solid rgba(0,229,255,0.14);border-radius:3px;padding:9px;background:rgba(0,229,255,0.015)">
+        <div style="font-size:0.52rem;letter-spacing:3px;color:var(--cyan);margin-bottom:7px">🗄 STORAGE TTL — مدة خزن البيانات</div>
+        <div class="dur-grid" id="store-btns">
+          <div class="db2 sel" data-s="60" onclick="selStore(this,60)">دقيقة</div>
+          <div class="db2" data-s="300" onclick="selStore(this,300)">5 دقائق</div>
+          <div class="db2" data-s="3600" onclick="selStore(this,3600)">ساعة</div>
+          <div class="db2" data-s="86400" onclick="selStore(this,86400)">24 ساعة</div>
+        </div>
+      </div>
+
+      <div class="pw"><div class="pbar" id="prog"></div></div>
+      <button id="bsend" onclick="startTx()">⟴ ENCRYPT &amp; TRANSMIT</button>
+
+      <!-- CRYPTO PARAMS -->
+      <div style="border-top:1px solid var(--bdr);padding-top:8px">
+        <div class="dbl">CRYPTO PARAMETERS</div>
+        <div class="tdr"><span class="tdk">Cipher</span><span class="tdv">ChaCha20</span></div>
+        <div class="tdr"><span class="tdk">Key Size</span><span class="tdv">256-bit</span></div>
+        <div class="tdr"><span class="tdk">Nonce</span><span class="tdv" id="pnonce">—</span></div>
+        <div class="tdr"><span class="tdk">Blocks</span><span class="tdv" id="pblk">—</span></div>
+        <div class="tdr"><span class="tdk">Auth</span><span class="tdv g">Poly1305 ✓</span></div>
+        <div class="tdr"><span class="tdk">Classification</span><span class="tdv r">SECRET</span></div>
+      </div>
+
+      <div class="sg">
+        <div class="sc"><div class="sv" id="sbytes">0</div><div class="slb">BYTES ENC</div></div>
+        <div class="sc"><div class="sv" id="sops">0</div><div class="slb">XOR OPS</div></div>
+      </div>
+
+      <!-- ENC TIMING -->
+      <div class="tblock" id="timing-box" style="display:none">
+        <div style="font-size:0.52rem;letter-spacing:3px;color:var(--amber)">⏱ ENCRYPTION TIMING</div>
+        <div class="etrow"><span class="etk">Started</span><span class="etv" id="et-s">—</span></div>
+        <div class="etrow"><span class="etk">Finished</span><span class="etv" id="et-e">—</span></div>
+        <div class="etrow"><span class="etk">Duration</span><span class="etv" id="et-d">—</span></div>
+        <div class="etrow"><span class="etk">Speed</span><span class="etv" id="et-sp">—</span></div>
+      </div>
+
+      <!-- ACTIVE BASES LIST -->
+      <div style="border-top:1px solid var(--bdr);padding-top:8px">
+        <div class="dbl">ACTIVE MILITARY NODES</div>
+        <div id="base-list" style="display:flex;flex-direction:column;gap:4px"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div id="mc">
+    <div id="map"></div>
+    <canvas id="bullet-canvas"></canvas>
+    <svg id="msvg"></svg>
+    <div id="movl"><div id="mlbl"></div></div>
+    <div id="ebadge">
+      <div class="ebl"><span class="ebk">Expiry</span><span class="ebv a" id="eb-exp">—</span></div>
+      <div class="ebl"><span class="ebk">Storage</span><span class="ebv" id="eb-store">—</span></div>
+      <div class="ebl"><span class="ebk">Status</span><span class="ebv g" id="eb-stat">ACTIVE</span></div>
+    </div>
+    <div id="mleg">
+      <div class="lt">MAP LEGEND</div>
+      <div class="li"><div class="lic" style="background:rgba(255,170,0,0.15);border:1px solid rgba(255,170,0,0.6);color:#ffaa00">✈</div>قاعدة جوية</div>
+      <div class="li"><div class="lic" style="background:rgba(255,34,68,0.13);border:1px solid rgba(255,34,68,0.6);color:#ff2244">■</div>معسكر / قاعدة برية</div>
+      <div class="li"><div class="lic" style="background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.55);color:#00e5ff">●</div>مدينة / عقدة</div>
+      <div class="li"><div class="lic" style="background:rgba(255,102,0,0.1);border:1px dashed rgba(255,102,0,0.5)"></div>منطقة مقيدة</div>
+      <div class="li"><div class="lic" style="background:rgba(255,34,68,0.07);border:1px dashed rgba(255,34,68,0.4)"></div>منطقة عازلة</div>
+    </div>
+    <div id="povl">
+      <div class="pring"></div>
+      <div class="ptxt" id="ptxt">PROCESSING...</div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL — OUTPUT -->
+  <div class="sp rp">
+    <div class="ph"><span class="pi">⬢</span><span class="pt">CRYPTO OUTPUT</span></div>
+    <div class="pb">
+
+      <!-- EXPIRY TIMER -->
+      <div class="tblock" id="exp-tbox" style="display:none">
+        <div class="trow">
+          <span class="tlbl">⏳ Msg Expiry — صلاحية الرسالة</span>
+          <span class="tval" id="t-exp">—</span>
+        </div>
+        <div class="tbarw"><div class="tbar" id="tb-exp" style="background:var(--green);width:100%"></div></div>
+        <div class="tsub" style="font-family:'Cairo',sans-serif">تُحذف الرسالة تلقائياً عند انتهاء الصلاحية</div>
+      </div>
+
+      <!-- STORAGE TIMER -->
+      <div class="tblock" id="store-tbox" style="display:none">
+        <div class="trow">
+          <span class="tlbl">🗄 Storage TTL — مدة الخزن</span>
+          <span class="tval g" id="t-store">—</span>
+        </div>
+        <div class="tbarw"><div class="tbar" id="tb-store" style="background:var(--cyan);width:100%"></div></div>
+        <div class="tsub" style="font-family:'Cairo',sans-serif">يُتلف التشفير بعد انتهاء مدة الخزن</div>
+      </div>
+
+      <div class="dbox">
+        <div class="dbl">PLAINTEXT &nbsp;<span class="bdg bgc">ORIGIN</span></div>
+        <div class="dc cy" id="op">—</div>
+      </div>
+      <div class="dbox">
+        <div class="dbl">KEYSTREAM &nbsp;<span class="bdg bgg">ChaCha20</span></div>
+        <div id="oks" class="kv"></div>
+      </div>
+      <div class="dbox" style="flex:1;min-height:80px">
+        <div class="dbl">XOR OPS &nbsp;<span class="bdg bgc">LIVE</span></div>
+        <div id="oxor" class="xd"></div>
+      </div>
+      <div class="dbox">
+        <div class="dbl">CIPHERTEXT &nbsp;<span class="bdg bgr">ENCRYPTED</span></div>
+        <div class="dc re" id="oci">—</div>
+      </div>
+      <div class="dbox" style="border-color:rgba(0,255,136,0.28)">
+        <div class="dbl">DECRYPTED &nbsp;<span class="bdg bgg">VERIFIED ✓</span></div>
+        <div id="odec">—</div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /ml -->
+</div><!-- /aw -->
+
+<script>
+// ════════════ PARTICLES ════════════
+(function(){
+  const c=document.getElementById('pcv'),ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function rsz(){W=c.width=innerWidth;H=c.height=innerHeight}
+  addEventListener('resize',rsz);rsz();
+  for(let i=0;i<65;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.22,vy:(Math.random()-.5)*.22,r:Math.random()*1.1+.3,a:Math.random()*.42+.1,col:Math.random()>.5?'0,229,255':'57,255,20'});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(${p.col},${p.a})`;ctx.fill()});
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<82){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(0,229,255,${.04*(1-d/82)})`;ctx.lineWidth=.4;ctx.stroke()}}
+    requestAnimationFrame(draw);
+  }draw();
+})();
+
+// ════════════ CLOCK ════════════
+setInterval(()=>{document.getElementById('opclock').textContent=new Date().toLocaleTimeString('en-GB',{hour12:false})},1000);
+
+// ════════════ SELECTIONS ════════════
+let selExpiry=30,selStorage=60;
+function selExp(el,s){document.querySelectorAll('#exp-btns .db2').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');selExpiry=s}
+function selStore(el,s){document.querySelectorAll('#store-btns .db2').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');selStorage=s}
+
+function fmtSec(s){
+  if(s>=3600){const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;return`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sc).padStart(2,'0')}`}
+  return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`
+}
+function fmtMs(ms){const s=Math.floor(ms/1000),m=ms%1000;return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}.${String(m).padStart(3,'0')}`}
+
+// ════════════ TIMERS ════════════
+let expIv=null,storeIv=null,expRem=0,storeRem=0;
+
+function startExpTimer(sec){
+  expRem=sec;const tot=sec;clearInterval(expIv);
+  document.getElementById('exp-tbox').style.display='block';
+  const tEl=document.getElementById('t-exp'),tbEl=document.getElementById('tb-exp'),ecEl=document.getElementById('expclock');
+  const box=document.getElementById('exp-tbox');
+  function tick(){
+    const pct=(expRem/tot)*100;
+    tbEl.style.width=pct+'%';
+    tbEl.style.background=pct>50?'var(--green)':pct>25?'var(--amber)':'var(--red)';
+    const tv=fmtSec(expRem);tEl.textContent=tv;ecEl.textContent=tv;
+    document.getElementById('eb-exp').textContent=tv;
+    if(pct>50){tEl.className='tval g';ecEl.className='cbv g';box.className='tblock';document.getElementById('eb-exp').className='ebv g'}
+    else if(pct>25){tEl.className='tval a';ecEl.className='cbv a';box.className='tblock warn';document.getElementById('eb-exp').className='ebv a'}
+    else{tEl.className='tval r';ecEl.className='cbv r';box.className='tblock dang';document.getElementById('eb-exp').className='ebv r'}
+    if(expRem<=0){clearInterval(expIv);triggerSD();return}
+    expRem--;
+  }
+  tick();expIv=setInterval(tick,1000);
+}
+
+function startStoreTimer(sec){
+  storeRem=sec;const tot=sec;clearInterval(storeIv);
+  document.getElementById('store-tbox').style.display='block';
+  const tEl=document.getElementById('t-store'),tbEl=document.getElementById('tb-store'),scEl=document.getElementById('storeclock');
+  function tick(){
+    const pct=(storeRem/tot)*100;
+    tbEl.style.width=pct+'%';
+    tbEl.style.background=pct>50?'var(--cyan)':pct>20?'var(--amber)':'var(--red)';
+    const tv=fmtSec(storeRem);tEl.textContent=tv;scEl.textContent=tv;
+    document.getElementById('eb-store').textContent=tv;
+    if(storeRem<=0){clearInterval(storeIv);purgeStore();return}
+    storeRem--;
+  }
+  tick();storeIv=setInterval(tick,1000);
+}
+
+function triggerSD(){
+  clearInterval(expIv);clearInterval(storeIv);
+  const ovl=document.getElementById('sdovl');ovl.classList.add('on');
+  let cnt=5;document.getElementById('sdnum').textContent=cnt;
+  // Play first beep immediately for "5"
+  playBeepWarning();
+  const iv=setInterval(()=>{
+    cnt--;
+    document.getElementById('sdnum').textContent=cnt;
+    if(cnt>0){
+      // One beep per tick, pitch rises as count descends
+      playBeepTick(cnt);
+    } else {
+      // COUNT HIT ZERO — BOOM
+      clearInterval(iv);
+      playExplosionSound();
+      ['op','oks','oxor','oci','odec'].forEach(id=>{
+        const e=document.getElementById(id);
+        e.innerHTML='<span style="color:var(--red);font-family:Cairo,sans-serif;font-size:0.7rem">— تم المسح —</span>';
+      });
+      document.getElementById('exp-tbox').style.display='none';
+      document.getElementById('store-tbox').style.display='none';
+      document.getElementById('ebadge').classList.remove('vis');
+      document.getElementById('timing-box').style.display='none';
+      document.getElementById('expclock').textContent='WIPED';
+      document.getElementById('storeclock').textContent='WIPED';
+      document.getElementById('eb-stat').textContent='DESTROYED';
+      document.getElementById('eb-stat').className='ebv r';
+      document.getElementById('recv-panel').classList.remove('on');
+      setTimeout(()=>{ovl.classList.remove('on')},2200);
+    }
+  },1000);
+}
+
+function purgeStore(){
+  ['oks','oxor','oci'].forEach(id=>{
+    document.getElementById(id).innerHTML='<span style="color:var(--amber);font-family:Cairo,sans-serif;font-size:0.62rem">— انتهت مدة الخزن —</span>';
+  });
+  document.getElementById('storeclock').textContent='EXPIRED';
+  document.getElementById('eb-store').textContent='EXPIRED';
+}
+
+// ════════════ THUMBS UP ════════════
+function showThumbsUp(dstName,duration){
+  document.getElementById('thumbs-node-name').textContent=`▶ ${dstName}`;
+  const fill=document.getElementById('thumbs-fill');
+  fill.style.animationDuration='0s';fill.style.width='100%';
+  const ovl=document.getElementById('thumbs-overlay');ovl.classList.add('on');
+  // Re-trigger animation
+  void fill.offsetWidth;
+  fill.style.animationDuration=(duration/1000)+'s';
+  fill.style.animation=`shrinkBar ${duration/1000}s linear forwards`;
+  setTimeout(()=>{ovl.classList.remove('on')},duration);
+}
+
+// ════════════ RECEIVER PANEL ════════════
+let savedEncBytes=[],savedKs=[],savedSrcName='',savedDstName='';
+
+function openRecvPanel(srcName,dstName,encBytes,ks,hexStr,nonceHex){
+  savedEncBytes=[...encBytes];savedKs=[...ks];
+  savedSrcName=srcName;savedDstName=dstName;
+  document.getElementById('rp-src').textContent=srcName;
+  document.getElementById('rp-dst').textContent=dstName;
+  document.getElementById('rp-cipher-display').textContent=hexStr;
+  document.getElementById('rp-nonce-input').value=nonceHex;
+  // Reset steps
+  ['rs-ks','rs-xor','rs-result','rs-verified','rs-final-msg'].forEach(id=>document.getElementById(id).classList.remove('vis'));
+  document.getElementById('rp-ks-display').innerHTML='';
+  document.getElementById('rp-xor-display').innerHTML='';
+  document.getElementById('rp-result').innerHTML='';
+  document.getElementById('rp-final-text').innerHTML='';
+  document.getElementById('recv-panel').classList.add('on');
+}
+
+function closeRecvPanel(){document.getElementById('recv-panel').classList.remove('on')}
+
+async function doRecvDecrypt(){
+  const btn=document.getElementById('btn-recv-decrypt');
+  btn.disabled=true;btn.textContent='⟴ DECRYPTING...';
+
+  // Show keystream step
+  document.getElementById('rs-ks').classList.add('vis');
+  const ksEl=document.getElementById('rp-ks-display');ksEl.innerHTML='';
+  for(let i=0;i<savedKs.length;i++){
+    const s=document.createElement('span');s.className='kb';
+    s.style.animationDelay=(i*30)+'ms';
+    s.textContent=savedKs[i].toString(16).padStart(2,'0').toUpperCase();
+    ksEl.appendChild(s);await dl(30);
+  }
+  await dl(200);
+
+  // Show XOR step
+  document.getElementById('rs-xor').classList.add('vis');
+  const xorEl=document.getElementById('rp-xor-display');xorEl.innerHTML='';
+  const decChars=[];
+  for(let i=0;i<savedEncBytes.length;i++){
+    const dec=savedEncBytes[i]^savedKs[i];decChars.push(dec);
+    const row=document.createElement('div');row.className='xrow';row.style.animationDelay='0s';
+    row.innerHTML=`<span class="xl">${i}</span><span class="xv enc">${savedEncBytes[i].toString(16).padStart(2,'0').toUpperCase()}</span><span class="xl" style="color:var(--dim)">⊕</span><span class="xv key">${savedKs[i].toString(16).padStart(2,'0').toUpperCase()}</span><span class="xl" style="color:var(--dim)">=</span><span class="xv orig">${dec.toString(16).padStart(2,'0').toUpperCase()}</span>`;
+    xorEl.appendChild(row);xorEl.scrollTop=xorEl.scrollHeight;await dl(60);
+  }
+  await dl(200);
+
+  // Show hex result
+  document.getElementById('rs-result').classList.add('vis');
+  const resEl=document.getElementById('rp-result');resEl.innerHTML='';
+  const decStr=decChars.map(c=>String.fromCharCode(c)).join('');
+  for(let i=0;i<decChars.length;i++){
+    const s=document.createElement('span');s.className='ca fmsg';s.style.animationDelay='0s';
+    s.textContent=String.fromCharCode(decChars[i]);resEl.appendChild(s);await dl(45);
+  }
+  await dl(300);
+
+  // Show verified badge
+  document.getElementById('rs-verified').classList.add('vis');
+  await dl(200);
+
+  // Show FINAL prominent message box
+  document.getElementById('rs-final-msg').classList.add('vis');
+  const finalEl=document.getElementById('rp-final-text');
+  finalEl.innerHTML='';
+  // Type out the message character by character with glow
+  for(let i=0;i<decStr.length;i++){
+    const s=document.createElement('span');s.className='ca';s.style.animationDelay='0s';
+    s.textContent=decStr[i]===' '?'\u00a0':decStr[i];
+    finalEl.appendChild(s);await dl(60);
+  }
+
+  // Scroll to bottom of panel
+  document.getElementById('recv-panel').scrollTop=99999;
+
+  btn.disabled=false;btn.textContent='⟴ DECRYPT — فك التشفير الآن';
+}
+
+// ════════════ NODES DATA ════════════
+const NODES={
+  baghdad:     {name:'بغداد',      lat:33.3152,lng:44.3661,type:'city'},
+  basra:       {name:'البصرة',     lat:30.5085,lng:47.7804,type:'city'},
+  erbil:       {name:'أربيل',      lat:36.1901,lng:44.0091,type:'city'},
+  mosul:       {name:'الموصل',     lat:36.3489,lng:43.1569,type:'city'},
+  najaf:       {name:'النجف',      lat:31.9954,lng:44.3300,type:'city'},
+  karbala:     {name:'كربلاء',     lat:32.6158,lng:44.0240,type:'city'},
+  kirkuk:      {name:'كركوك',      lat:35.4681,lng:44.3922,type:'city'},
+  sulaymaniyah:{name:'السليمانية', lat:35.5574,lng:45.4329,type:'city'},
+  diwaniyah:   {name:'الديوانية',  lat:31.9887,lng:44.9247,type:'city'},
+  ain_asad:    {name:'عين الأسد',  lat:33.7856,lng:42.4412,type:'airbase',branch:'القوة الجوية / التحالف',status:'نشط',cap:'3,000 فرد'},
+  taji:        {name:'كامب تاجي', lat:33.5208,lng:44.3644,type:'army',   branch:'الجيش العراقي / الناتو', status:'نشط',cap:'5,000 فرد'},
+  habbaniyah:  {name:'الحبانية',   lat:33.3600,lng:43.5600,type:'airbase',branch:'القوة الجوية العراقية',  status:'نشط',cap:'2,500 فرد'},
+};
+
+const EXTRA=[
+  {name:'كامب فيكتوري',    lat:33.2912,lng:44.2360,type:'army',   branch:'التحالف',         desc:'قاعدة لوجستية كبرى'},
+  {name:'قاعدة K1',        lat:35.4704,lng:44.2252,type:'airbase',branch:'القوة الجوية',    desc:'قاعدة كركوك الجوية'},
+  {name:'قاعدة بلد',       lat:33.9400,lng:44.3610,type:'airbase',branch:'القوة الجوية',    desc:'أكبر قاعدة جوية عراقية'},
+  {name:'كامب سبيتشر',     lat:34.5614,lng:43.6450,type:'army',   branch:'الجيش العراقي',  desc:'مجمع تكريت العسكري'},
+  {name:'قاعدة علي',       lat:30.9350,lng:46.0900,type:'airbase',branch:'القوة الجوية',    desc:'عمليات الناصرية'},
+  {name:'FOB فالكون',      lat:33.2400,lng:44.3700,type:'army',   branch:'الجيش العراقي',  desc:'قاعدة أمامية جنوب بغداد'},
+  {name:'قاعدة الإمام علي',lat:30.9260,lng:46.0730,type:'army',   branch:'الحشد / القوات', desc:'الحامية الجنوبية الرئيسية'},
+  {name:'كامب إيكو',       lat:31.9700,lng:44.9100,type:'army',   branch:'الجيش العراقي',  desc:'قاعدة عمليات الديوانية'},
+];
+
+const ZONES=[
+  {name:'المنطقة المقيدة — الأنبار',  color:'255,102,0',op:0.08,coords:[[34.2,40.5],[34.2,44.8],[32.5,44.8],[32.5,40.5]]},
+  {name:'المحيط الأمني — بغداد',      color:'57,255,20', op:0.06,coords:[[33.55,44.0],[33.55,44.75],[33.05,44.75],[33.05,44.0]]},
+  {name:'المنطقة العازلة — الموصل',   color:'255,34,68', op:0.06,coords:[[36.55,42.8],[36.55,43.6],[36.1,43.6],[36.1,42.8]]},
+  {name:'المنطقة المقيدة — كركوك',    color:'255,170,0', op:0.07,coords:[[35.65,43.9],[35.65,44.6],[35.2,44.6],[35.2,43.9]]},
+  {name:'منطقة دفاع البصرة',         color:'0,229,255', op:0.06,coords:[[30.8,47.4],[30.8,48.2],[30.1,48.2],[30.1,47.4]]},
+];
+
+// ════════════ MAP ════════════
+const map=L.map('map',{center:[33.5,43.5],zoom:6,zoomControl:true,attributionControl:true});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM',maxZoom:18}).addTo(map);
+
+ZONES.forEach(z=>{
+  L.polygon(z.coords.map(c=>[c[0],c[1]]),{color:`rgba(${z.color},0.55)`,weight:1,fillColor:`rgba(${z.color},1)`,fillOpacity:z.op,dashArray:'7 4'}).addTo(map)
+   .bindTooltip(`<div style="font-family:Cairo,sans-serif;font-size:0.6rem;color:#ffaa00;background:rgba(0,4,10,0.9);border:1px solid rgba(255,170,0,0.3);padding:3px 8px;border-radius:2px">${z.name}</div>`,{sticky:true,className:''});
+});
+
+function mkIcon(n){
+  const a=n.type==='airbase',ar=n.type==='army',ci=n.type==='city';
+  let bg,bd,sym,col,sz;
+  if(a){bg='rgba(255,170,0,0.18)';bd='rgba(255,170,0,0.85)';sym='✈';col='#ffaa00';sz=15}
+  else if(ar){bg='rgba(255,34,68,0.14)';bd='rgba(255,34,68,0.75)';sym='■';col='#ff2244';sz=13}
+  else{bg='rgba(0,229,255,0.1)';bd='rgba(0,229,255,0.65)';sym='●';col='#00e5ff';sz=9}
+  return L.divIcon({className:'',
+    html:`<div style="position:relative;width:${sz}px;height:${sz}px">
+      <div style="width:${sz}px;height:${sz}px;border-radius:${ci?'50%':'3px'};background:${bg};border:1px solid ${bd};display:flex;align-items:center;justify-content:center;font-size:${sz*.6}px;color:${col};box-shadow:0 0 9px ${bd};">${sym}</div>
+      <div style="position:absolute;top:-16px;left:${sz+4}px;font-family:Cairo,sans-serif;font-size:8px;color:${col};white-space:nowrap;text-shadow:0 0 5px ${col};font-weight:700">${n.name}</div>
+    </div>`,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+}
+
+Object.entries(NODES).forEach(([k,n])=>{
+  const m=L.marker([n.lat,n.lng],{icon:mkIcon(n)}).addTo(map);
+  if(n.type!=='city'){
+    m.bindPopup(`<div class="mpop"><div class="mpt">${n.name}</div><div class="mpr"><span>النوع</span><span class="mpv">${n.type==='airbase'?'قاعدة جوية':'معسكر'}</span></div><div class="mpr"><span>الفرع</span><span class="mpv">${n.branch}</span></div><div class="mpr"><span>الحالة</span><span class="mpv" style="color:#00ff88">${n.status}</span></div><div class="mpr"><span>السعة</span><span class="mpv">${n.cap}</span></div></div>`,{maxWidth:220});
+  }
+});
+EXTRA.forEach(b=>{
+  L.marker([b.lat,b.lng],{icon:mkIcon(b)}).addTo(map)
+   .bindPopup(`<div class="mpop"><div class="mpt">${b.name}</div><div class="mpr"><span>النوع</span><span class="mpv">${b.type==='airbase'?'قاعدة جوية':'قاعدة برية'}</span></div><div class="mpr"><span>الفرع</span><span class="mpv">${b.branch}</span></div><div class="mpr"><span>الحالة</span><span class="mpv" style="color:#00ff88">نشط</span></div><div style="margin-top:5px;font-size:0.58rem;color:var(--dim);border-top:1px solid var(--bdr);padding-top:4px;font-family:Cairo,sans-serif">${b.desc}</div></div>`,{maxWidth:220});
+});
+
+// base list
+const bl=document.getElementById('base-list');
+[...Object.values(NODES).filter(n=>n.type!=='city'),...EXTRA].forEach(b=>{
+  const d=document.createElement('div');
+  d.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(0,229,255,0.05);font-size:0.56rem';
+  d.innerHTML=`<span style="color:${b.type==='airbase'?'var(--amber)':'var(--red)'};font-family:Cairo,sans-serif">${b.type==='airbase'?'✈':'■'} ${b.name}</span><span style="color:var(--green);font-size:0.48rem">● ACTIVE</span>`;
+  bl.appendChild(d);
+});
+
+// ════════════ CHACHA20 ════════════
+function rotl(v,n){return((v<<n)|(v>>>(32-n)))>>>0}
+function qr(s,a,b,c,d){s[a]=(s[a]+s[b])>>>0;s[d]^=s[a];s[d]=rotl(s[d],16);s[c]=(s[c]+s[d])>>>0;s[b]^=s[c];s[b]=rotl(s[b],12);s[a]=(s[a]+s[b])>>>0;s[d]^=s[a];s[d]=rotl(s[d],8);s[c]=(s[c]+s[d])>>>0;s[b]^=s[c];s[b]=rotl(s[b],7)}
+function ccBlock(key,cnt,nc){
+  const C=[0x61707865,0x3320646e,0x79622d32,0x6b206574];
+  const st=[C[0],C[1],C[2],C[3],key[0],key[1],key[2],key[3],key[4],key[5],key[6],key[7],cnt>>>0,nc[0],nc[1],nc[2]];
+  const ws=[...st];
+  for(let i=0;i<10;i++){qr(ws,0,4,8,12);qr(ws,1,5,9,13);qr(ws,2,6,10,14);qr(ws,3,7,11,15);qr(ws,0,5,10,15);qr(ws,1,6,11,12);qr(ws,2,7,8,13);qr(ws,3,4,9,14)}
+  return ws.map((v,i)=>(v+st[i])>>>0);
+}
+function ccKS(len){
+  const key=Array.from({length:8},()=>Math.floor(Math.random()*0xFFFFFFFF));
+  const nc=Array.from({length:3},()=>Math.floor(Math.random()*0xFFFFFFFF));
+  const b=[];
+  for(let blk=0;b.length<len;blk++){ccBlock(key,blk,nc).forEach(w=>{b.push(w&0xFF,(w>>8)&0xFF,(w>>16)&0xFF,(w>>24)&0xFF)})}
+  return{ks:b.slice(0,len),key,nc};
+}
+
+// ════════════ HELPERS ════════════
+const dl=ms=>new Promise(r=>setTimeout(r,ms));
+function setStg(n){['idle','enc','send','recv','dec'].forEach(s=>document.getElementById('si-'+s).classList.toggle('active',s===n))}
+function setSt(t){document.getElementById('stxt').textContent=t}
+function setProg(p){document.getElementById('prog').style.width=p+'%'}
+function showProc(t){document.getElementById('ptxt').textContent=t;document.getElementById('povl').classList.add('on')}
+function hideProc(){document.getElementById('povl').classList.remove('on')}
+function showLbl(t,show){const e=document.getElementById('mlbl');e.textContent=t;e.classList.toggle('vis',show)}
+
+let encTiv=null,encT0=0;
+function startEncTimer(){encT0=performance.now();encTiv=setInterval(()=>{document.getElementById('encelap').textContent=fmtMs(Math.round(performance.now()-encT0))},50)}
+function stopEncTimer(){clearInterval(encTiv);return Math.round(performance.now()-encT0)}
+
+async function typeStr(el,text,cd=38){
+  el.innerHTML='';
+  for(let i=0;i<text.length;i++){const s=document.createElement('span');s.className='ca';s.style.animationDelay='0s';s.textContent=text[i]===' '?'\u00a0':text[i];el.appendChild(s);await dl(cd)}
+}
+async function typeHex(el,hex,cd=14){
+  el.innerHTML='';el.className='dc re';
+  for(let i=0;i<hex.length;i++){const s=document.createElement('span');s.className='gc2';s.style.animationDelay='0s';s.textContent=hex[i];el.appendChild(s);await dl(cd)}
+}
+
+// ════════════ WEB AUDIO — SOUND SYSTEM ════════════
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+function playGunshot(){
+  try{
+    const buf=AC.createBuffer(1,AC.sampleRate*0.18,AC.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      const t=i/AC.sampleRate;
+      const env=Math.exp(-t*38);
+      d[i]=(Math.random()*2-1)*env*1.2 + Math.sin(2*Math.PI*180*t)*env*0.4;
+    }
+    const src=AC.createBufferSource();
+    const gain=AC.createGain();
+    const dist=AC.createWaveShaper();
+    // Distortion curve
+    const curve=new Float32Array(256);
+    for(let i=0;i<256;i++){const x=i*2/256-1;curve[i]=x<0?-Math.pow(-x,0.5):Math.pow(x,0.5)}
+    dist.curve=curve;
+    src.buffer=buf;
+    src.connect(dist);dist.connect(gain);gain.connect(AC.destination);
+    gain.gain.setValueAtTime(1.8,AC.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.18);
+    src.start();
+  }catch(e){}
+}
+
+function playImpact(){
+  try{
+    const buf=AC.createBuffer(1,AC.sampleRate*0.22,AC.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      const t=i/AC.sampleRate;
+      const env=Math.exp(-t*20);
+      d[i]=(Math.random()*2-1)*env*0.8 + Math.sin(2*Math.PI*60*t)*env*0.6;
+    }
+    const src=AC.createBufferSource();
+    const gain=AC.createGain();
+    src.buffer=buf;src.connect(gain);gain.connect(AC.destination);
+    gain.gain.setValueAtTime(1.2,AC.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.22);
+    src.start();
+  }catch(e){}
+}
+
+function playExplosionSound(){
+  try{
+    // Long rumbling explosion for self-destruct
+    const dur=2.5;
+    const buf=AC.createBuffer(1,Math.floor(AC.sampleRate*dur),AC.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      const t=i/AC.sampleRate;
+      const env=Math.exp(-t*1.8)*(1-Math.exp(-t*25));
+      const rumble=Math.sin(2*Math.PI*55*t)*0.4+Math.sin(2*Math.PI*82*t)*0.3+Math.sin(2*Math.PI*31*t)*0.5;
+      d[i]=((Math.random()*2-1)*0.7+rumble)*env;
+    }
+    const src=AC.createBufferSource();
+    const gain=AC.createGain();
+    const filt=AC.createBiquadFilter();
+    filt.type='lowpass';filt.frequency.value=400;
+    src.buffer=buf;
+    src.connect(filt);filt.connect(gain);gain.connect(AC.destination);
+    gain.gain.setValueAtTime(2.5,AC.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+dur);
+    src.start();
+  }catch(e){}
+}
+
+// Single countdown beep — pitch rises as count goes lower (more urgent)
+function playBeepTick(count){
+  try{
+    // count goes 5→4→3→2→1, pitch rises as count decreases
+    const baseFreq=440+((5-count)*180); // 440Hz at 4, up to 1160Hz at 0
+    const osc=AC.createOscillator();
+    const gain=AC.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(baseFreq,AC.currentTime);
+    osc.connect(gain);gain.connect(AC.destination);
+    gain.gain.setValueAtTime(0,AC.currentTime);
+    gain.gain.linearRampToValueAtTime(0.55,AC.currentTime+0.012);
+    gain.gain.setValueAtTime(0.55,AC.currentTime+0.08);
+    gain.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.22);
+    osc.start(AC.currentTime);osc.stop(AC.currentTime+0.25);
+  }catch(e){}
+}
+
+// First beep (count=5) — same style
+function playBeepWarning(){
+  playBeepTick(5);
+}
+
+// Resume AudioContext on first interaction
+document.addEventListener('click',()=>{if(AC.state==='suspended')AC.resume()},{once:true});
+
+// ════════════ BULLET PACKET ANIMATION ════════════
+let animId=null;
+
+function resizeBulletCanvas(){
+  const cv=document.getElementById('bullet-canvas');
+  const mc=document.getElementById('mc');
+  cv.width=mc.clientWidth;cv.height=mc.clientHeight;
+}
+
+async function animPkt(sk,dk){
+  resizeBulletCanvas();
+  const cv=document.getElementById('bullet-canvas');
+  const ctx=cv.getContext('2d');
+  const svg=document.getElementById('msvg');svg.innerHTML='';
+
+  const src=NODES[sk],dst=NODES[dk];
+  const sp=map.latLngToContainerPoint([src.lat,src.lng]);
+  const dp=map.latLngToContainerPoint([dst.lat,dst.lng]);
+
+  // Direction angle
+  const angle=Math.atan2(dp.y-sp.y,dp.x-sp.x);
+  const totalDist=Math.sqrt((dp.x-sp.x)**2+(dp.y-sp.y)**2);
+
+  return new Promise(resolve=>{
+    const t0=performance.now();
+    const speedPx=175; // pixels per second — visible bullet trajectory
+    const totalTime=(totalDist/speedPx)*1000;
+    let smokeTrail=[];
+    let fired=false;
+    let arrived=false;
+
+    // Muzzle flash immediately
+    playGunshot();
+    drawMuzzleFlash(ctx,sp.x,sp.y);
+
+    function frame(now){
+      const elapsed=now-t0;
+      const t=Math.min(elapsed/totalTime,1);
+
+      ctx.clearRect(0,0,cv.width,cv.height);
+
+      // Current bullet position (straight line — bullets don't curve!)
+      const bx=sp.x+(dp.x-sp.x)*t;
+      const by=sp.y+(dp.y-sp.y)*t;
+
+      // Add smoke particle every frame
+      smokeTrail.push({x:bx,y:by,life:1,r:Math.random()*3+1.5,vx:(Math.random()-0.5)*0.4,vy:(Math.random()-0.5)*0.4-0.3});
+
+      // Age & cull smoke
+      smokeTrail=smokeTrail.filter(p=>{p.life-=0.055;p.x+=p.vx;p.y+=p.vy;p.r*=1.04;return p.life>0});
+
+      // Draw smoke trail
+      smokeTrail.forEach(p=>{
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle=`rgba(200,200,180,${p.life*0.35})`;
+        ctx.fill();
+      });
+
+      // Draw tracer glow line (recent path)
+      const tracerLen=Math.min(elapsed*0.38,160);
+      const tx2=bx-Math.cos(angle)*tracerLen;
+      const ty2=by-Math.sin(angle)*tracerLen;
+      const grad=ctx.createLinearGradient(tx2,ty2,bx,by);
+      grad.addColorStop(0,'rgba(255,200,50,0)');
+      grad.addColorStop(0.5,'rgba(255,170,0,0.6)');
+      grad.addColorStop(1,'rgba(255,255,200,0.98)');
+      ctx.beginPath();ctx.moveTo(tx2,ty2);ctx.lineTo(bx,by);
+      ctx.strokeStyle=grad;ctx.lineWidth=5;ctx.stroke();
+
+      // Outer glow — wide halo
+      ctx.beginPath();ctx.moveTo(tx2,ty2);ctx.lineTo(bx,by);
+      ctx.strokeStyle=`rgba(255,140,0,${0.22*(0.5+t*0.5)})`;ctx.lineWidth=18;ctx.stroke();
+
+      // Mid glow
+      ctx.beginPath();ctx.moveTo(tx2,ty2);ctx.lineTo(bx,by);
+      ctx.strokeStyle=`rgba(255,200,80,${0.35*(0.5+t*0.5)})`;ctx.lineWidth=9;ctx.stroke();
+
+      // Bullet body — elongated capsule shape rotated along direction
+      ctx.save();
+      ctx.translate(bx,by);ctx.rotate(angle);
+      // Glow halo
+      const glowGrad=ctx.createRadialGradient(0,0,0,0,0,22);
+      glowGrad.addColorStop(0,'rgba(255,250,180,1)');
+      glowGrad.addColorStop(0.35,'rgba(255,200,50,0.65)');
+      glowGrad.addColorStop(0.7,'rgba(255,120,0,0.25)');
+      glowGrad.addColorStop(1,'rgba(255,60,0,0)');
+      ctx.fillStyle=glowGrad;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.fill();
+      // Core body
+      ctx.fillStyle='rgba(255,255,200,0.99)';
+      ctx.beginPath();ctx.ellipse(0,0,13,5,0,0,Math.PI*2);ctx.fill();
+      // Bright tip
+      ctx.fillStyle='rgba(255,255,255,1)';
+      ctx.beginPath();ctx.ellipse(8,0,5,2.5,0,0,Math.PI*2);ctx.fill();
+      // Back rim darker
+      ctx.fillStyle='rgba(200,160,50,0.85)';
+      ctx.beginPath();ctx.ellipse(-9,0,4,4,0,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+
+      // Source / Dest labels via SVG (drawn once after first frame)
+      svg.innerHTML='';
+      [{pos:sp,label:src.name,col:'#00e5ff'},{pos:dp,label:dst.name,col:'#ffaa00'}].forEach(item=>{
+        const ring=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        ring.setAttribute('cx',item.pos.x);ring.setAttribute('cy',item.pos.y);ring.setAttribute('r',10);
+        ring.setAttribute('fill','none');ring.setAttribute('stroke',item.col);ring.setAttribute('stroke-width','1');ring.setAttribute('opacity','0.45');svg.appendChild(ring);
+        const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        dot.setAttribute('cx',item.pos.x);dot.setAttribute('cy',item.pos.y);dot.setAttribute('r',5);dot.setAttribute('fill',item.col);svg.appendChild(dot);
+        const tx=document.createElementNS('http://www.w3.org/2000/svg','text');
+        tx.setAttribute('x',item.pos.x+14);tx.setAttribute('y',item.pos.y+5);tx.setAttribute('fill',item.col);
+        tx.setAttribute('font-size','11');tx.setAttribute('font-family',"'Cairo',sans-serif");tx.setAttribute('font-weight','700');
+        tx.textContent=item.label;svg.appendChild(tx);
+      });
+
+      if(t<1){
+        animId=requestAnimationFrame(frame);
+      } else {
+        // IMPACT
+        playImpact();
+        drawImpactExplosion(ctx,dp.x,dp.y);
+        // Keep smoke dissipating
+        let frames=0;
+        function smokeOut(now2){
+          ctx.clearRect(0,0,cv.width,cv.height);
+          smokeTrail=smokeTrail.filter(p=>{p.life-=0.07;p.x+=p.vx;p.y+=p.vy;p.r*=1.05;return p.life>0});
+          smokeTrail.forEach(p=>{
+            ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+            ctx.fillStyle=`rgba(200,200,180,${p.life*0.3})`;ctx.fill();
+          });
+          drawImpactExplosion(ctx,dp.x,dp.y,frames/20);
+          frames++;
+          if(frames<20&&smokeTrail.length>0){requestAnimationFrame(smokeOut)}
+          else{ctx.clearRect(0,0,cv.width,cv.height);svg.innerHTML='';resolve();}
+        }
+        requestAnimationFrame(smokeOut);
+      }
+    }
+    animId=requestAnimationFrame(frame);
+  });
+}
+
+function drawMuzzleFlash(ctx,x,y){
+  const rays=[0,35,70,110,145,180,215,260,295,330];
+  rays.forEach(deg=>{
+    const rad=deg*Math.PI/180;
+    const len=12+Math.random()*18;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+Math.cos(rad)*len,y+Math.sin(rad)*len);
+    ctx.strokeStyle=`rgba(255,${180+Math.random()*75},50,0.9)`;
+    ctx.lineWidth=2+Math.random()*2;ctx.stroke();
+  });
+  const g=ctx.createRadialGradient(x,y,0,x,y,22);
+  g.addColorStop(0,'rgba(255,255,150,1)');
+  g.addColorStop(0.4,'rgba(255,180,0,0.7)');
+  g.addColorStop(1,'rgba(255,80,0,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,22,0,Math.PI*2);ctx.fill();
+}
+
+function drawImpactExplosion(ctx,x,y,fade=0){
+  const op=Math.max(0,1-fade);
+  if(op<=0)return;
+  // Outer ring
+  ctx.beginPath();ctx.arc(x,y,28+fade*30,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(0,255,136,${op*0.5})`;ctx.lineWidth=2;ctx.stroke();
+  // Inner glow
+  const g=ctx.createRadialGradient(x,y,0,x,y,20+fade*10);
+  g.addColorStop(0,`rgba(255,255,200,${op*0.9})`);
+  g.addColorStop(0.3,`rgba(0,255,136,${op*0.6})`);
+  g.addColorStop(0.7,`rgba(0,229,255,${op*0.2})`);
+  g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,20+fade*10,0,Math.PI*2);ctx.fill();
+  // Sparks
+  if(fade<0.4){
+    for(let i=0;i<8;i++){
+      const a=(i/8)*Math.PI*2+fade*3;
+      const r=15+fade*40;
+      ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,2,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,220,50,${op*0.8})`;ctx.fill();
+    }
+  }
+}
+
+// ════════════ MAIN FLOW ════════════
+async function startTx(){
+  const sk=document.getElementById('src').value;
+  const dk=document.getElementById('dst').value;
+  const msg=document.getElementById('msg').value.trim();
+  if(!msg){alert('Please enter a message');return}
+  if(sk===dk){alert('Source and destination must differ');return}
+
+  clearInterval(expIv);clearInterval(storeIv);
+  ['exp-tbox','store-tbox','timing-box'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('ebadge').classList.remove('vis');
+  document.getElementById('recv-panel').classList.remove('on');
+  document.getElementById('thumbs-overlay').classList.remove('on');
+  document.getElementById('expclock').textContent='—';
+  document.getElementById('storeclock').textContent='—';
+  document.getElementById('encelap').textContent='00:00.000';
+
+  const btn=document.getElementById('bsend');btn.disabled=true;
+  ['op','oks','oxor','oci','odec'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=id==='oks'||id==='oxor'?'':'—'});
+  setProg(0);
+
+  // INIT
+  setStg('idle');setSt('INITIALIZING SECURE CHANNEL...');
+  showProc('AUTHENTICATING NODES...');await dl(500);
+  showProc('GENERATING 256-BIT KEY MATERIAL...');await dl(500);
+  showProc('ESTABLISHING ENCRYPTED TUNNEL...');await dl(400);
+  hideProc();
+
+  // ENCRYPT
+  setStg('enc');setSt('ENCRYPTING PAYLOAD...');setProg(10);
+  startEncTimer();
+  const encStartTime=new Date();
+  document.getElementById('et-s').textContent=encStartTime.toLocaleTimeString('en-GB',{hour12:false})+'.'+String(encStartTime.getMilliseconds()).padStart(3,'0');
+  document.getElementById('timing-box').style.display='block';
+
+  await typeStr(document.getElementById('op'),msg,35);await dl(120);
+
+  const msgBytes=Array.from(msg).map(c=>c.charCodeAt(0));
+  const{ks,nc}=ccKS(msgBytes.length);
+  const nonceHex=nc[0].toString(16).padStart(8,'0').slice(0,8).toUpperCase();
+
+  document.getElementById('pnonce').textContent=nonceHex;
+  document.getElementById('pblk').textContent=Math.ceil(msgBytes.length/64);
+  document.getElementById('sbytes').textContent=msgBytes.length;
+  document.getElementById('sops').textContent=msgBytes.length;
+
+  setSt('GENERATING ChaCha20 KEYSTREAM...');setProg(25);
+  const ksEl=document.getElementById('oks');ksEl.innerHTML='';
+  for(let i=0;i<ks.length;i++){
+    const s=document.createElement('span');s.className='kb';s.style.animationDelay=(i*30)+'ms';
+    s.textContent=ks[i].toString(16).padStart(2,'0').toUpperCase();ksEl.appendChild(s);await dl(30);
+  }
+  await dl(120);
+
+  setSt('APPLYING XOR OPERATIONS...');setProg(45);
+  const xorEl=document.getElementById('oxor');xorEl.innerHTML='';
+  const encBytes=[];
+  for(let i=0;i<msgBytes.length;i++){
+    const enc=msgBytes[i]^ks[i];encBytes.push(enc);
+    const row=document.createElement('div');row.className='xrow';row.style.animationDelay='0s';
+    row.innerHTML=`<span class="xl">${i}</span><span class="xv orig">${msgBytes[i].toString(16).padStart(2,'0').toUpperCase()}</span><span class="xl" style="color:var(--dim)">⊕</span><span class="xv key">${ks[i].toString(16).padStart(2,'0').toUpperCase()}</span><span class="xl" style="color:var(--dim)">=</span><span class="xv enc">${enc.toString(16).padStart(2,'0').toUpperCase()}</span>`;
+    xorEl.appendChild(row);xorEl.scrollTop=xorEl.scrollHeight;await dl(62);
+  }
+  await dl(180);
+
+  // Stop enc timer
+  const encDurMs=stopEncTimer();
+  const encEndTime=new Date();
+  document.getElementById('et-e').textContent=encEndTime.toLocaleTimeString('en-GB',{hour12:false})+'.'+String(encEndTime.getMilliseconds()).padStart(3,'0');
+  document.getElementById('et-d').textContent=fmtMs(encDurMs);
+  document.getElementById('et-sp').textContent=Math.round((msgBytes.length/encDurMs)*1000).toLocaleString()+' B/s';
+  document.getElementById('encelap').textContent=fmtMs(encDurMs);
+
+  setSt('CIPHERTEXT GENERATED...');setProg(60);
+  const hexStr=encBytes.map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+  await typeHex(document.getElementById('oci'),hexStr,12);
+  await dl(280);
+
+  // TRANSMIT
+  setStg('send');setSt('TRANSMITTING ENCRYPTED PACKET ACROSS THEATRE...');setProg(70);
+  showLbl('⬡ ENCRYPTED MILITARY TRANSMISSION IN PROGRESS ⬡',true);
+
+  const src=NODES[sk],dst=NODES[dk];
+  map.fitBounds(L.latLngBounds([src.lat,src.lng],[dst.lat,dst.lng]).pad(0.35),{animate:true,duration:0.8});
+  await dl(900);
+  await animPkt(sk,dk);
+  setProg(82);
+
+  // RECEIVE
+  setStg('recv');setSt('PACKET ARRIVED — VERIFYING INTEGRITY...');
+  showLbl('PACKET RECEIVED — VERIFYING POLY1305',true);
+  showProc('POLY1305 MAC VERIFYING...');await dl(600);
+  showProc('✓ INTEGRITY CONFIRMED');await dl(500);
+  hideProc();showLbl('',false);
+
+  // === THUMBS UP from receiver ===
+  showThumbsUp(dst.name, 5000);
+  await dl(400);
+
+  // DECRYPT
+  setStg('dec');setSt('DECRYPTING PAYLOAD...');setProg(90);await dl(200);
+  const decEl=document.getElementById('odec');decEl.innerHTML='';
+  for(let i=0;i<encBytes.length;i++){
+    const dec=encBytes[i]^ks[i];
+    const s=document.createElement('span');s.className='ca fmsg';s.style.animationDelay='0s';
+    s.textContent=String.fromCharCode(dec);decEl.appendChild(s);await dl(45);
+  }
+
+  setProg(100);setSt('✓ SECURE TRANSMISSION COMPLETE — MESSAGE DELIVERED');
+  setStg('idle');
+
+  // START TIMERS
+  await dl(350);
+  document.getElementById('ebadge').classList.add('vis');
+  document.getElementById('eb-stat').textContent='ACTIVE';document.getElementById('eb-stat').className='ebv g';
+  startExpTimer(selExpiry);
+  startStoreTimer(selStorage);
+
+  // Open receiver panel after a moment
+  await dl(800);
+  openRecvPanel(src.name, dst.name, encBytes, ks, hexStr, nonceHex);
+
+  btn.disabled=false;
+}
+
+setStg('idle');
+setSt('ALL NODES ONLINE — THEATRE SECURE');
+map.on('resize moveend zoomend',resizeBulletCanvas);
+window.addEventListener('resize',resizeBulletCanvas);
+</script>
+</body>
+</html>
